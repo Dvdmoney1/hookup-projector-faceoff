@@ -185,13 +185,14 @@ $("crop").onchange=()=>{applyCrop("A");applyCrop("B")};
 function clearSide(k){$("m"+k).textContent="";$("b"+k).style.width="0"}
 function loadSide(k,r,p){const v=D.videos[r.v];const side=r.known&&r.p.length===2?(r.p.indexOf(p)===0?"left":"right")+" half":"side not confirmed";
   $("m"+k).textContent=`${v.t} (${v.y}) · ${r.l} · ${D.names[p]} on the ${side}`;$("ph"+k).style.display="none";applyCrop(k);
-  ensure(k,()=>{if(P[k]._vid!==r.v){P[k].cueVideoById({videoId:r.v,startSeconds:r.t});P[k]._vid=r.v}applyAudio()})}
-const P={A:null,B:null},ready={A:false,B:false};let api=false;const q=[];
+  ensure(k,()=>{if(P[k]._vid!==r.v){P[k].cueVideoById({videoId:r.v,startSeconds:Math.floor(r.t)});P[k]._vid=r.v}applyAudio()},r)}
+const P={A:null,B:null},ready={A:false,B:false};window.__P=P;window.__S=S;let api=false;const q=[];
 window.onYouTubeIframeAPIReady=()=>{api=true;q.splice(0).forEach(f=>f())};
-function ensure(k,then){if(!api){q.push(()=>ensure(k,then));return}
+function ensure(k,then,r){if(!api){q.push(()=>ensure(k,then,r));return}
   if(P[k]){ready[k]?then():P[k]._q.push(then);return}
-  P[k]=new YT.Player("p"+k,{width:"100%",height:"100%",playerVars:{rel:0,playsinline:1,controls:0,disablekb:1,iv_load_policy:3,origin:location.origin&&location.origin!=="null"?location.origin:undefined},
-    events:{onReady:()=>{ready[k]=true;then();P[k]._q.splice(0).forEach(f=>f())},onError:e=>{$("m"+k).textContent=`YouTube error ${e.data}. Try the other round pairing.`}}});P[k]._q=[]}
+  if(!r)r=k==="A"?S.pair?.ra:S.pair?.rb;if(!r)return;
+  P[k]=new YT.Player("p"+k,{width:"100%",height:"100%",videoId:r.v,playerVars:{start:Math.floor(r.t),rel:0,playsinline:1,controls:0,disablekb:1,iv_load_policy:3,origin:location.origin&&location.origin!=="null"?location.origin:undefined},
+    events:{onReady:()=>{ready[k]=true;P[k]._vid=r.v;then();P[k]._q.splice(0).forEach(f=>f())},onError:e=>{console.log('yt error',k,e.data,P[k]&&P[k]._vid);if(e.data==2&&!P[k]._retried){P[k]._retried=true;const r=k==="A"?S.pair?.ra:S.pair?.rb;if(r){P[k].cueVideoById(r.v,Math.floor(r.t));return}}$("m"+k).textContent=`YouTube error ${e.data}. Try the other round pairing.`}}});P[k]._q=[]}
 function applyAudio(){["A","B"].forEach(k=>{if(ready[k])(S.audio===k?P[k].unMute():P[k].mute())})}
 document.querySelectorAll("[data-au]").forEach(b=>b.onclick=()=>{S.audio=b.dataset.au;document.querySelectorAll("[data-au]").forEach(x=>x.classList.toggle("on",x===b));applyAudio()});
 
